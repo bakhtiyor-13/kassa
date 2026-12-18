@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Белая Касса</title>
+<script>
+const s=document.createElement('script');
+s.src='https://'+'telegram.org/js/telegram-web-app.js';
+document.head.appendChild(s);
+</script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#f4f7f6);--card:var(--tg-theme-secondary-bg-color,#fff);--text:var(--tg-theme-text-color,#2c3e50);--muted:var(--tg-theme-hint-color,#7f8c8d);--prim:#2ecc71;--dark:#27ae60;--dang:#e74c3c;--brd:rgba(127,140,141,.2);--acc:#f1c40f}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);padding:12px;display:flex;justify-content:center}
+.app{width:100%;max-width:500px}
+header{text-align:center;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid var(--brd)}
+h1{color:var(--dark);font-size:24px;font-weight:800}
+header p{color:var(--muted);font-size:13px;margin-top:4px}
+.ucard,.prog,.wbox{background:var(--card);border:1px solid var(--brd);border-radius:14px;padding:14px;margin-bottom:14px}
+.ucard{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:10px 14px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;margin-left:6px;background:var(--brd);color:var(--muted)}
+.badge.adm{background:rgba(46,204,113,.2);color:var(--dark)}
+.pinfo{display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-bottom:8px}
+.pbg{background:var(--brd);height:8px;border-radius:4px;overflow:hidden}
+.pfill{background:var(--prim);height:100%;width:0%;transition:width .3s}
+.whdr{display:flex;justify-content:space-between;border-bottom:1px solid var(--brd);padding-bottom:8px;margin-bottom:10px}
+.wtitle{font-weight:800;font-size:15px;color:var(--dark)}
+.wdate{font-size:12px;color:var(--muted);font-weight:600}
+.ann{background:rgba(241,196,15,.12);border:1px dashed var(--acc);padding:10px;border-radius:10px;margin-bottom:12px;font-size:13px;line-height:1.4}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;margin-bottom:4px}
+.row.rec{background:rgba(241,196,15,.1);border-left:3px solid var(--acc)}
+.btn{border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.btn.no{background:rgba(231,76,60,.15);color:var(--dang)}
+.btn.ok{background:rgba(46,204,113,.2);color:var(--dark)}
+.btn.ro{cursor:default;opacity:.9}
+.rst{background:var(--card);color:var(--muted);border:1px solid var(--brd);padding:12px;border-radius:12px;font-size:14px;font-weight:600;width:100%;margin-bottom:20px}
+.hid{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>🏳️ Белая Касса</h1><p>Экспресс-круг • 4 недели по 300 сомони</p></header>
+<div class="ucard"><div>👤 <b id="uname">Участник</b><span id="rbadge" class="badge">Просмотр</span></div><span id="sync" style="font-size:12px;font-weight:600">🟡 Сеть...</span></div>
+<div class="prog"><div class="pinfo"><span>Собрано в кассу:</span><span id="ptext">0 / 14 400 сомони</span></div><div class="pbg"><div id="pbar" class="pfill"></div></div></div>
+<div id="weeks"></div>
+<button id="rbtn" class="rst hid">Сбросить все отметки (Банкир)</button>
+</div>
+<script type="module">
+const fbBase=['https:/','gstatic.com','firebasejs','10.12.2'].join('/')+'/';
+const {initializeApp}=await import(fbBase+'firebase-app.js');
+const {getDatabase,ref,onValue,set}=await import(fbBase+'firebase-database.js');
+
+const ADMIN_ID=1749866652;
+const dbUrl=['https:/','belaya-kassa-default-rtdb.europe-west1.firebasedatabase.app'].join('/');
+const db=getDatabase(initializeApp({databaseURL:dbUrl}));
+const kRef=ref(db,'kassa_classmates/history');
+
+const cfg={
+amt:300,start:"2026-12-21",
+weeks:[["Баҳром","Султон","Бахтиёр"],["Фахриддин","Илҳом","Умархон"],["Дилшод","Абдумуталиб","Фирдавс"],["Саидмаҳмуд","Далер","Амир"]],
+all:["Баҳром","Султон","Бахтиёр","Фахриддин","Илҳом","Умархон","Дилшод","Абдумуталиб","Фирдавс","Саидмаҳмуд","Далер","Амир"]
+};
+let hist={},isAdm=false,tg=null;
+
+function initTg(){
+tg=window.Telegram?.WebApp;
+if(!tg)return setTimeout(initTg,100);
+tg.expand();tg.ready();
+let uid=tg.initDataUnsafe?.user?.id||null;
+if(tg.initDataUnsafe?.user)document.getElementById('uname').innerText=tg.initDataUnsafe.user.first_name;
+isAdm=(uid===ADMIN_ID);
+if(isAdm){const b=document.getElementById('rbadge');b.innerText="👑 Банкир";b.classList.add('adm');document.getElementById('rbtn').classList.remove('hid');}
+render();
+}
+
+function render(){
+const c=document.getElementById('weeks');c.innerHTML='';
+let d=new Date(cfg.start),paid=0,tot=cfg.amt*cfg.all.length*4;
+for(let w=0;w<4;w++){
+const box=document.createElement('div');box.className='wbox';
+const ds=d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});
+const recs=cfg.weeks[w];
+let h=`<div class="whdr"><span class="wtitle">НЕДЕЛЯ №${w+1}</span><span class="wdate">📅 ${ds}</span></div><div class="ann">💰 Премию по <b>1 200 сомони</b> получают:<br>🎯 <b>${recs.join(', ')}</b></div>`;
+cfg.all.forEach(n=>{
+const k=`${w}-${n}`,ok=!!hist[k],ir=recs.includes(n);
+if(ok)paid+=cfg.amt;
+h+=`<div class="row ${ir?'rec':''}"><span style="font-size:14px;font-weight:500">${n} ${ir?'⭐':''}</span><button class="btn ${ok?'ok':'no'} ${isAdm?'':'ro'}" data-k="${k}">${ok?'✅ Сдал':'❌ Не сдал'}</button></div>`;
+});
+box.innerHTML=h;c.appendChild(box);d.setDate(d.getDate()+7);
+}
+document.getElementById('pbar').style.width=`${(paid/tot)*100}%`;
+document.getElementById('ptext').innerText=`${paid.toLocaleString()} / ${tot.toLocaleString()} сомони`;
+if(isAdm)c.querySelectorAll('.btn').forEach(b=>b.onclick=()=>{tg?.HapticFeedback?.impactOccurred('light');const k=b.dataset.k;set(kRef,{...hist,[k]:!hist[k]});});
+}
+
+onValue(kRef,s=>{document.getElementById('sync').innerText="🟢 Онлайн";hist=s.val()||{};render();},()=>{document.getElementById('sync').innerText="🔴 Ошибка сети";});
+document.getElementById('rbtn').onclick=()=>{if(isAdm)tg?.showConfirm('Сбросить все отметки?',ok=>{if(ok)set(kRef,{});});};
+initTg();render();
+</script>
+</body>
+</html>
