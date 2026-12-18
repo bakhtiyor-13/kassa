@@ -40,7 +40,7 @@ header p{color:var(--muted);font-size:13px;margin-top:4px}
 </head>
 <body>
 <div class="app">
-<header><h1>🏳️ Белая Касса</h1><p>Экспресс-круг • 4 недели по 300 сомони</p></header>
+<header><h1>🏳️ Белая Касса</h1><p>Экспресс-круг • 4 недели по 100 сомони</p></header>
 <div class="ucard"><div>👤 <b id="uname">Участник</b><span id="rbadge" class="badge">Просмотр</span></div><span id="sync" style="font-size:12px;font-weight:600">🟡 Сеть...</span></div>
 <div class="prog"><div class="pinfo"><span>Собрано в кассу:</span><span id="ptext">0 / 14 400 сомони</span></div><div class="pbg"><div id="pbar" class="pfill"></div></div></div>
 <div id="weeks"></div>
@@ -57,7 +57,7 @@ const db=getDatabase(initializeApp({databaseURL:dbUrl}));
 const kRef=ref(db,'kassa_classmates/history');
 
 const cfg={
-amt:300,start:"2026-12-21",
+amt:300,start:"2027-01-01",
 weeks:[["Баҳром","Султон","Бахтиёр"],["Фахриддин","Илҳом","Умархон"],["Дилшод","Абдумуталиб","Фирдавс"],["Саидмаҳмуд","Далер","Амир"]],
 all:["Баҳром","Султон","Бахтиёр","Фахриддин","Илҳом","Умархон","Дилшод","Абдумуталиб","Фирдавс","Саидмаҳмуд","Далер","Амир"]
 };
@@ -81,7 +81,7 @@ for(let w=0;w<4;w++){
 const box=document.createElement('div');box.className='wbox';
 const ds=d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});
 const recs=cfg.weeks[w];
-let h=`<div class="whdr"><span class="wtitle">НЕДЕЛЯ №${w+1}</span><span class="wdate">📅 ${ds}</span></div><div class="ann">💰 Премию по <b>1 200 сомони</b> получают:<br>🎯 <b>${recs.join(', ')}</b></div>`;
+let h=`<div class="whdr"><span class="wtitle">НЕДЕЛЯ №${w+1}</span><span class="wdate">📅 ${ds}</span></div><div class="ann">💰 Премию по <b>400 сомони</b> получают:<br>🎯 <b>${recs.join(', ')}</b></div>`;
 cfg.all.forEach(n=>{
 const k=`${w}-${n}`,ok=!!hist[k],ir=recs.includes(n);
 if(ok)paid+=cfg.amt;
